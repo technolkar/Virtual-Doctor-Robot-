@@ -1,3 +1,28 @@
+// =====================================================================
+// Virtual Doctor Robot - 4 drive motors switched by relays
+// (NodeMCU ESP8266 + Blynk)
+// ---------------------------------------------------------------------
+// Board:    NodeMCU ESP8266
+// Relays:   4 channels, active-LOW (LOW = on, HIGH = off; all start OFF)
+//   Relay 1  GPIO5  / D1      Relay 3  GPIO14 / D5
+//   Relay 2  GPIO4  / D2      Relay 4  GPIO12 / D6
+// Wi-Fi LED: GPIO16 / D0 (LOW = connected)
+// Serial:   9600 baud
+//
+// Blynk virtual pins: V9 - V12 -> relays 1 - 4 (button value written
+// straight to the relay pin). A BlynkTimer checks the connection every
+// 3 s and sends the relay states back to the app.
+//
+// Notes: switch pins (SD3, D3, D7, RX) are defined but never read.
+// loop() calls with_internet() on every pass while Blynk is connected,
+// and with_internet() toggles all four relays each time it runs.
+//
+// Before uploading: set YOUR_AUTH_TOKEN, YOUR_WIFI_SSID and
+// YOUR_WIFI_PASSWORD below.
+//
+// Author: Technolokar (Ajay Arjun Mannolkar)
+// =====================================================================
+
 /**********************************************************************************
  *  TITLE: Blynk + Manual Switch control Relays using Multiple NodeMCU (Real time feedback + no WiFi control)s
  *  Preferences--> Aditional boards Manager URLs : 
