@@ -1,0 +1,4 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "doctor_robot") (type "KiCad") (uri "${KIPRJMOD}/doctor_robot.pretty") (options "") (descr "Virtual Doctor Robot footprints"))
+)

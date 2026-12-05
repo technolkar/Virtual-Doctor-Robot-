@@ -45,6 +45,7 @@
 - [From sketch to robot](#-from-sketch-to-robot)
 - [Hardware](#-hardware)
 - [Code](#-code)
+- [PCB (Blynk-only version)](#-pcb-blynk-only-version)
 - [Repository map](#-repository-map)
 - [What I learned](#-what-i-learned)
 
@@ -155,6 +156,7 @@ Each NodeMCU keeps the app and the relays **in sync**: it checks the Blynk conne
 |---|---|
 | 🧠 **Controllers** | NodeMCU (ESP8266) boards · Arduino |
 | ⚡ **Switching** | 4- and 8-channel relay modules · manual override switches |
+| 🧩 **Main PCB** | Custom KiCad board: 2 × NodeMCU + 4 × 4-channel relay modules, Blynk-only ([`pcb/`](pcb)) |
 | 🏎️ **Drive** | 4 × DC geared motors, relay-switched |
 | 💊 **Drawers** | Actuator-driven medicine drawers |
 | 📹 **Telepresence** | Tablet on a 360° rotating mast |
@@ -195,6 +197,65 @@ BLYNK_WRITE(VPIN_BUTTON_1) {           // app button → relay
 
 ---
 
+## 🧩 PCB (Blynk-only version)
+
+A custom main board designed in **KiCad 10** that replaces the hand-wired electronics. Two NodeMCUs and four 4-channel relay modules plug into it, so the robot can be rebuilt at any time without loose wiring.
+
+> ⚠️ **This PCB has no manual buttons.** The robot is operated **only from the Blynk app**, using the PCB-specific code in [`pcb/firmware/Blynk_8_relay_PCB`](pcb/firmware/Blynk_8_relay_PCB/Blynk_8_relay_PCB.ino). The original sketches above ([`4_MOTORS_BY_RELAY.ino`](4_MOTORS_BY_RELAY.ino), [`8 relay.ino`](8%20relay.ino)) are for the first hand-wired build with manual switches and use different pins, so they do **not** match this board.
+
+<div align="center">
+<table>
+<tr>
+<td align="center" width="50%"><img src="pcb/images/pcb-3d-top.png" alt="3D view of the PCB from the top"/><br/><sub><b>3D view</b></sub></td>
+<td align="center" width="50%"><img src="pcb/images/pcb-3d-angle.png" alt="3D view of the PCB at an angle"/><br/><sub><b>3D view with terminals and headers</b></sub></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="pcb/images/pcb-layout.png" alt="PCB layout in KiCad"/><br/><sub><b>Layout and routing</b></sub></td>
+<td align="center" width="50%"><img src="pcb/images/pcb-render.png" alt="Top render of the PCB"/><br/><sub><b>Top render</b></sub></td>
+</tr>
+</table>
+
+<img src="pcb/images/schematic.png" alt="Schematic of the PCB" width="100%"/>
+<sub><b>Schematic</b></sub>
+</div>
+
+### What is on the board
+
+| Ref | Part | Connects to |
+|---|---|---|
+| U1, U2 | NodeMCU ESP8266 on female headers (fits **Amica** and **LoLin**) | — |
+| J1–J4 | 1×6 headers | Relay modules 1–4 (GND · IN1–IN4 · VCC) |
+| J5 | 2-pin screw terminal | 12 V battery |
+| J6 / J7 | 2-pin screw terminals | Buck converter IN (12 V) / OUT (5 V) |
+| J8–J11 | 4-pin screw terminals | +12 V / GND for the relay contacts (motors, lights, fans) |
+| C1 | 470 µF | 5 V supply smoothing |
+
+### Pin map and Blynk buttons
+
+Each NodeMCU drives **two 4-channel relay modules (8 relays)** — `D0`–`D3` → module A `IN1`–`IN4`, `D4`–`D7` → module B `IN1`–`IN4`. In the app, buttons `V1`–`V8` switch relays `K1`–`K8`.
+
+| Relay | Pin | NodeMCU 1 (`NODE 1`) | NodeMCU 2 (`NODE 2`) |
+|:---:|:---:|---|---|
+| K1 / K2 | D0 / D1 | Left wheel motors CW / CCW | Drawer 1 open / close |
+| K3 / K4 | D2 / D3 | Right wheel motors CW / CCW | Drawer 2 open / close |
+| K5 / K6 | D4 / D5 | Tablet mast CW / CCW | Drawer 3 open / close |
+| K7 / K8 | D6 / D7 | LED lights / cooling fans | Drawer 4 open / close |
+
+The firmware never switches both directions of one motor on together, and it stops all motors if the Blynk connection is lost.
+
+**Motor wiring (two relays per motor):** NO of both relays → +12 V, NC of both → GND, COM of the first → motor +, COM of the second → motor −.
+
+### Build notes
+
+1. Set the buck converter to **5.0 V** before plugging in the NodeMCUs.
+2. Use a polarised battery plug and an **inline fuse** — the board has no reverse-polarity protection.
+3. In [`Blynk_8_relay_PCB.ino`](pcb/firmware/Blynk_8_relay_PCB/Blynk_8_relay_PCB.ino), set `NODE` to `1` or `2`, enter that NodeMCU's own Blynk auth token and your Wi-Fi, and upload.
+4. In the Blynk app, add eight buttons on `V1`–`V8` (**Switch** mode, OFF = 0, ON = 1) for each NodeMCU.
+
+Open [`pcb/doctor_robot_B.kicad_pro`](pcb/doctor_robot_B.kicad_pro) in KiCad 10 — the custom NodeMCU footprint, symbols and the Technolkar logo are included, so the project opens complete after cloning.
+
+---
+
 ## 🗂️ Repository map
 
 ```
@@ -203,6 +264,9 @@ BLYNK_WRITE(VPIN_BUTTON_1) {           // app button → relay
  ┣ 📜 8 relay.ino             ← drawer relays, manual-switch fallback
  ┣ 📂 dxf Files               ← laser-cut body, drawers, mast and cross
  ┣ 📂 media                   ← photos and CAD views used in this README
+ ┣ 📂 pcb                     ← KiCad main board (Blynk-only) + its firmware and images
+ ┃ ┣ 📂 firmware/Blynk_8_relay_PCB  ← code for this PCB (8 relays per NodeMCU)
+ ┃ ┗ 📂 images
  ┗ 📘 README.md
 ```
 
